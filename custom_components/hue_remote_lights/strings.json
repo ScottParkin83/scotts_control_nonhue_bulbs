@@ -1,0 +1,63 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect a Hue remote to lights",
+        "description": "Choose a remote already set up by the Philips Hue integration and the Home Assistant lights it should control.",
+        "data": {
+          "remote_device_id": "Hue remote or switch",
+          "target_lights": "Home Assistant lights"
+        }
+      }
+    },
+    "error": {
+      "no_lights": "Select at least one light."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Remote behavior",
+        "description": "Choose existing Home Assistant scenes and optionally create up to five named color and brightness presets for your target lights.",
+        "data": {
+          "target_lights": "Home Assistant lights",
+          "scenes": "Existing Home Assistant scenes (up to 5)",
+          "brightness_step_pct": "Brightness change per press (%)",
+          "generated_scene_1_name": "Preset 1 name (leave blank to skip)",
+          "generated_scene_1_color": "Preset 1 color",
+          "generated_scene_1_brightness": "Preset 1 brightness (%)",
+          "generated_scene_2_name": "Preset 2 name (leave blank to skip)",
+          "generated_scene_2_color": "Preset 2 color",
+          "generated_scene_2_brightness": "Preset 2 brightness (%)",
+          "generated_scene_3_name": "Preset 3 name (leave blank to skip)",
+          "generated_scene_3_color": "Preset 3 color",
+          "generated_scene_3_brightness": "Preset 3 brightness (%)",
+          "generated_scene_4_name": "Preset 4 name (leave blank to skip)",
+          "generated_scene_4_color": "Preset 4 color",
+          "generated_scene_4_brightness": "Preset 4 brightness (%)",
+          "generated_scene_5_name": "Preset 5 name (leave blank to skip)",
+          "generated_scene_5_color": "Preset 5 color",
+          "generated_scene_5_brightness": "Preset 5 brightness (%)",
+          "button_1_action": "Button 1 action",
+          "button_2_action": "Button 2 action",
+          "button_3_action": "Button 3 action",
+          "button_4_action": "Button 4 action"
+        }
+      }
+    },
+    "error": {
+      "no_lights": "Select at least one light.",
+      "too_many_scenes": "Select no more than five scenes.",
+      "scenes_required": "Add at least one existing scene or named preset to use a scene button action.",
+      "invalid_color": "Choose a valid RGB color for each named preset.",
+      "duplicate_preset_names": "Each generated preset needs a unique name."
+    }
+  },
+  "entity": {
+    "select": {
+      "scenes": {
+        "name": "Scenes"
+      }
+    }
+  }
+}

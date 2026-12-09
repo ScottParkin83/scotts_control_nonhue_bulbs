@@ -1,0 +1,11 @@
+{
+  "domain": "hue_remote_lights",
+  "name": "Hue Remote Lights",
+  "after_dependencies": ["hue"],
+  "codeowners": ["@ScottParkin83"],
+  "config_flow": true,
+  "documentation": "https://github.com/ScottParkin83/scotts_control_nonhue_bulbs",
+  "integration_type": "helper",
+  "iot_class": "local_push",
+  "version": "1.0.0"
+}

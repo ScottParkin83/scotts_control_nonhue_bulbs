@@ -1,0 +1,264 @@
+"""Config flow for Hue Remote Lights."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant import config_entries
+from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr, selector
+
+from .const import (
+    ACTION_NEXT_SCENE,
+    ACTION_OPTIONS,
+    ACTION_PREVIOUS_SCENE,
+    CONF_BRIGHTNESS_STEP_PCT,
+    CONF_BUTTON_ACTIONS,
+    CONF_GENERATED_SCENES,
+    CONF_REMOTE_DEVICE_ID,
+    CONF_SCENES,
+    CONF_TARGET_LIGHTS,
+    DEFAULT_BRIGHTNESS_STEP_PCT,
+    DEFAULT_BUTTON_ACTIONS,
+    DOMAIN,
+    MAX_GENERATED_SCENES,
+    MAX_SCENES,
+)
+from .event_mapping import default_button_actions
+from .scene_switcher import parse_rgb_color
+
+
+class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    """Configure a Hue remote and its target lights."""
+
+    VERSION = 1
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.FlowResult:
+        """Select a Hue remote and target lights."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            remote_device_id = user_input[CONF_REMOTE_DEVICE_ID]
+            targets = user_input[CONF_TARGET_LIGHTS]
+            if not targets:
+                errors["base"] = "no_lights"
+            else:
+                await self.async_set_unique_id(remote_device_id)
+                self._abort_if_unique_id_configured()
+
+                device = dr.async_get(self.hass).async_get(remote_device_id)
+                model = device.model if device else None
+                title = (
+                    (device.name_by_user or device.name)
+                    if device
+                    else "Hue remote"
+                )
+                return self.async_create_entry(
+                    title=title,
+                    data={CONF_REMOTE_DEVICE_ID: remote_device_id},
+                    options={
+                        CONF_TARGET_LIGHTS: targets,
+                        CONF_BRIGHTNESS_STEP_PCT: DEFAULT_BRIGHTNESS_STEP_PCT,
+                        CONF_BUTTON_ACTIONS: default_button_actions(model),
+                    },
+                )
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_REMOTE_DEVICE_ID): selector.DeviceSelector(
+                    selector.DeviceSelectorConfig(integration="hue")
+                ),
+                vol.Required(CONF_TARGET_LIGHTS): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="light", multiple=True)
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="user", data_schema=schema, errors=errors
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> HueRemoteLightsOptionsFlow:
+        """Get the options flow for this config entry."""
+        return HueRemoteLightsOptionsFlow(config_entry)
+
+
+class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
+    """Adjust target lights, brightness step, and button behavior."""
+
+    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
+        """Initialize the options flow."""
+        self.config_entry = config_entry
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.FlowResult:
+        """Update the mapping options."""
+        if user_input is not None:
+            if not user_input[CONF_TARGET_LIGHTS]:
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self._get_schema(user_input),
+                    errors={"base": "no_lights"},
+                )
+            updated_options = dict(user_input)
+            scenes = user_input[CONF_SCENES]
+            if len(scenes) > MAX_SCENES:
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self._get_schema(user_input),
+                    errors={"base": "too_many_scenes"},
+                )
+            generated_scenes = []
+            preset_names: set[str] = set()
+            for scene_number in range(1, MAX_GENERATED_SCENES + 1):
+                name = updated_options.pop(
+                    f"generated_scene_{scene_number}_name"
+                ).strip()
+                color = updated_options.pop(
+                    f"generated_scene_{scene_number}_color"
+                )
+                brightness = updated_options.pop(
+                    f"generated_scene_{scene_number}_brightness"
+                )
+                if not name:
+                    continue
+                normalized_name = name.casefold()
+                if normalized_name in preset_names:
+                    return self.async_show_form(
+                        step_id="init",
+                        data_schema=self._get_schema(user_input),
+                        errors={"base": "duplicate_preset_names"},
+                    )
+                preset_names.add(normalized_name)
+                rgb_color = parse_rgb_color(color)
+                if rgb_color is None:
+                    return self.async_show_form(
+                        step_id="init",
+                        data_schema=self._get_schema(user_input),
+                        errors={"base": "invalid_color"},
+                    )
+                generated_scenes.append(
+                    {
+                        "name": name,
+                        "rgb_color": rgb_color,
+                        "brightness": brightness,
+                    }
+                )
+            updated_options[CONF_GENERATED_SCENES] = generated_scenes
+            updated_options[CONF_BUTTON_ACTIONS] = {
+                str(button): updated_options.pop(f"button_{button}_action")
+                for button in range(1, 5)
+            }
+            if not scenes and not generated_scenes and any(
+                action in (ACTION_NEXT_SCENE, ACTION_PREVIOUS_SCENE)
+                for action in updated_options[CONF_BUTTON_ACTIONS].values()
+            ):
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self._get_schema(user_input),
+                    errors={"base": "scenes_required"},
+                )
+            return self.async_create_entry(title="", data=updated_options)
+
+        return self.async_show_form(step_id="init", data_schema=self._get_schema())
+
+    def _get_schema(self, form_data: dict[str, Any] | None = None) -> vol.Schema:
+        """Build the options form with current values as defaults."""
+        options = self.config_entry.options
+        remote_device_id = self.config_entry.data[CONF_REMOTE_DEVICE_ID]
+        device = dr.async_get(self.hass).async_get(remote_device_id)
+        defaults = options.get(
+            CONF_BUTTON_ACTIONS,
+            default_button_actions(device.model if device else None),
+        )
+        generated_scenes = options.get(CONF_GENERATED_SCENES, [])
+
+        def form_default(key: str, stored_default: Any) -> Any:
+            """Keep submitted values visible when the form reports an error."""
+            if form_data is not None and key in form_data:
+                return form_data[key]
+            return stored_default
+
+        schema: dict[vol.Marker, Any] = {
+            vol.Required(
+                CONF_TARGET_LIGHTS,
+                default=form_default(
+                    CONF_TARGET_LIGHTS, options.get(CONF_TARGET_LIGHTS, [])
+                ),
+            ): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="light", multiple=True)
+            ),
+            vol.Required(
+                CONF_BRIGHTNESS_STEP_PCT,
+                default=form_default(
+                    CONF_BRIGHTNESS_STEP_PCT,
+                    options.get(CONF_BRIGHTNESS_STEP_PCT, DEFAULT_BRIGHTNESS_STEP_PCT),
+                ),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=100, step=1, mode="box")
+            ),
+            vol.Required(
+                CONF_SCENES,
+                default=form_default(CONF_SCENES, options.get(CONF_SCENES, [])),
+            ): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="scene", multiple=True)
+            ),
+        }
+        for scene_number in range(1, MAX_GENERATED_SCENES + 1):
+            scene_index = scene_number - 1
+            generated = (
+                generated_scenes[scene_index]
+                if scene_index < len(generated_scenes)
+                else {}
+            )
+            schema[
+                vol.Required(
+                    f"generated_scene_{scene_number}_name",
+                    default=form_default(
+                        f"generated_scene_{scene_number}_name",
+                        generated.get("name", ""),
+                    ),
+                )
+            ] = selector.TextSelector()
+            schema[
+                vol.Required(
+                    f"generated_scene_{scene_number}_color",
+                    default=form_default(
+                        f"generated_scene_{scene_number}_color",
+                        generated.get("rgb_color", [255, 255, 255]),
+                    ),
+                )
+            ] = selector.ColorSelector()
+            schema[
+                vol.Required(
+                    f"generated_scene_{scene_number}_brightness",
+                    default=form_default(
+                        f"generated_scene_{scene_number}_brightness",
+                        generated.get("brightness", 100),
+                    ),
+                )
+            ] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=100, step=1, mode="box")
+            )
+        for button in range(1, 5):
+            key = f"button_{button}_action"
+            schema[
+                vol.Required(
+                    key,
+                    default=form_default(
+                        key, defaults.get(str(button), "disabled")
+                    )
+                )
+            ] = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=ACTION_OPTIONS, mode="dropdown"
+                )
+            )
+        return vol.Schema(schema)
