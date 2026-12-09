@@ -180,7 +180,7 @@ class EventMappingTests(unittest.TestCase):
         )
 
     def test_scene_switcher_cycles_and_wraps(self) -> None:
-        """The scene switcher activates scenes in order and wraps at either end."""
+        """The selector cycles through named presets and wraps around."""
         class FakeServices:
             def __init__(self) -> None:
                 self.calls: list[tuple[str, str, dict[str, Any]]] = []
@@ -201,25 +201,34 @@ class EventMappingTests(unittest.TestCase):
 
         hass = FakeHass()
         scenes = scene_switcher_module.SceneSwitcher(
-            hass, ["scene.morning", "scene.evening", "scene.night"], [], []
+            hass,
+            [
+                {"name": name, "rgb_color": [255, 255, 255], "brightness": 100}
+                for name in ("Morning", "Evening", "Night")
+            ],
+            ["light.room"],
         )
         asyncio.run(scenes.async_cycle(1))
-        self.assertEqual(scenes.current_option, "scene.morning (scene.morning)")
+        self.assertEqual(scenes.current_option, "Morning")
         asyncio.run(scenes.async_cycle(1))
-        self.assertEqual(scenes.current_option, "scene.evening (scene.evening)")
+        self.assertEqual(scenes.current_option, "Evening")
         asyncio.run(scenes.async_cycle(1))
-        self.assertEqual(scenes.current_option, "scene.night (scene.night)")
+        self.assertEqual(scenes.current_option, "Night")
         asyncio.run(scenes.async_cycle(1))
-        self.assertEqual(scenes.current_option, "scene.morning (scene.morning)")
+        self.assertEqual(scenes.current_option, "Morning")
         asyncio.run(scenes.async_cycle(-1))
-        self.assertEqual(scenes.current_option, "scene.night (scene.night)")
+        self.assertEqual(scenes.current_option, "Night")
         self.assertEqual(len(hass.services.calls), 5)
         self.assertEqual(
             hass.services.calls[0],
             (
-                "scene",
+                "light",
                 "turn_on",
-                {"entity_id": "scene.morning"},
+                {
+                    "entity_id": ["light.room"],
+                    "brightness_pct": 100,
+                    "rgb_color": [255, 255, 255],
+                },
             ),
         )
 
@@ -247,7 +256,6 @@ class EventMappingTests(unittest.TestCase):
         hass = FakeHass()
         scenes = scene_switcher_module.SceneSwitcher(
             hass,
-            ["scene.existing"],
             [
                 {
                     "name": "Sunset",
@@ -257,7 +265,7 @@ class EventMappingTests(unittest.TestCase):
             ],
             ["light.kitchen", "light.lamp"],
         )
-        option = "Sunset (generated)"
+        option = "Sunset"
         asyncio.run(scenes.async_select(option))
         self.assertEqual(
             hass.services.calls,
@@ -288,7 +296,7 @@ class EventMappingTests(unittest.TestCase):
                 self.calls += 1
 
         hass = FakeHass()
-        scenes = scene_switcher_module.SceneSwitcher(hass, [], [], [])
+        scenes = scene_switcher_module.SceneSwitcher(hass, [], [])
         asyncio.run(scenes.async_cycle(1))
         self.assertEqual(hass.calls, 0)
 

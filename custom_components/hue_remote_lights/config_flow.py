@@ -18,13 +18,11 @@ from .const import (
     CONF_BUTTON_ACTIONS,
     CONF_GENERATED_SCENES,
     CONF_REMOTE_DEVICE_ID,
-    CONF_SCENES,
     CONF_TARGET_LIGHTS,
     DEFAULT_BRIGHTNESS_STEP_PCT,
     DEFAULT_BUTTON_ACTIONS,
     DOMAIN,
     MAX_GENERATED_SCENES,
-    MAX_SCENES,
 )
 from .event_mapping import default_button_actions
 from .scene_switcher import parse_rgb_color
@@ -104,13 +102,6 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                     errors={"base": "no_lights"},
                 )
             updated_options = dict(user_input)
-            scenes = user_input[CONF_SCENES]
-            if len(scenes) > MAX_SCENES:
-                return self.async_show_form(
-                    step_id="init",
-                    data_schema=self._get_schema(user_input),
-                    errors={"base": "too_many_scenes"},
-                )
             generated_scenes = []
             preset_names: set[str] = set()
             for scene_number in range(1, MAX_GENERATED_SCENES + 1):
@@ -152,7 +143,7 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                 str(button): updated_options.pop(f"button_{button}_action")
                 for button in range(1, 5)
             }
-            if not scenes and not generated_scenes and any(
+            if not generated_scenes and any(
                 action in (ACTION_NEXT_SCENE, ACTION_PREVIOUS_SCENE)
                 for action in updated_options[CONF_BUTTON_ACTIONS].values()
             ):
@@ -199,12 +190,6 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                 ),
             ): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=1, max=100, step=1, mode="box")
-            ),
-            vol.Required(
-                CONF_SCENES,
-                default=form_default(CONF_SCENES, options.get(CONF_SCENES, [])),
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="scene", multiple=True)
             ),
         }
         for scene_number in range(1, MAX_GENERATED_SCENES + 1):

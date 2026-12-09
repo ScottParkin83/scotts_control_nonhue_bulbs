@@ -25,14 +25,14 @@ The four button controls default to:
 
 Hue Smart Buttons and Hue Wall Switch Modules default to toggle behavior for
 their available controls. Use the integration's **Configure** option to change
-the target lights, brightness step, up to five existing Home Assistant scenes,
-or create up to five named color-and-brightness presets. Leave a preset name
-blank to skip it. Presets apply the selected color and brightness to the target
-lights; color is supported by color-capable bulbs. Unused controls can be
-disabled. When scenes or presets are configured, the integration adds a
-**Scenes** select entity that activates one from the dashboard. Assign **Next
-scene** or **Previous scene** to a remote button to cycle through existing
-scenes and presets; cycling wraps around the list.
+the target lights, brightness step, or create up to five named
+color-and-brightness presets. Leave a preset name blank to skip it. Presets
+apply the selected color and brightness to the target lights; color is supported
+by color-capable bulbs. Unused controls can be disabled. When presets are
+configured, the integration adds a **Scenes** select entity for choosing one
+from the dashboard. Assign **Next scene** or **Previous scene** to a remote
+button to cycle through the presets; cycling wraps around the list. Existing
+Home Assistant scene entities are not used by this integration.
 
 Hue Dimmer Switch, Smart Button, Wall Switch Module, Tap Switch, Friends of Hue
 Switch, and Hue Tap Dial events are handled. Hue Tap Dial rotation adjusts

@@ -7,11 +7,9 @@ CONF_REMOTE_DEVICE_ID = "remote_device_id"
 CONF_TARGET_LIGHTS = "target_lights"
 CONF_BRIGHTNESS_STEP_PCT = "brightness_step_pct"
 CONF_BUTTON_ACTIONS = "button_actions"
-CONF_SCENES = "scenes"
 CONF_GENERATED_SCENES = "generated_scenes"
 
 DEFAULT_BRIGHTNESS_STEP_PCT = 10
-MAX_SCENES = 5
 MAX_GENERATED_SCENES = 5
 DEFAULT_BUTTON_ACTIONS = {
     "1": "turn_on",

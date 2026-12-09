@@ -18,10 +18,9 @@
     "step": {
       "init": {
         "title": "Remote behavior",
-        "description": "Choose existing Home Assistant scenes and optionally create up to five named color and brightness presets for your target lights.",
+        "description": "Create up to five named color and brightness presets for your target lights.",
         "data": {
           "target_lights": "Home Assistant lights",
-          "scenes": "Existing Home Assistant scenes (up to 5)",
           "brightness_step_pct": "Brightness change per press (%)",
           "generated_scene_1_name": "Preset 1 name (leave blank to skip)",
           "generated_scene_1_color": "Preset 1 color",
@@ -47,8 +46,7 @@
     },
     "error": {
       "no_lights": "Select at least one light.",
-      "too_many_scenes": "Select no more than five scenes.",
-      "scenes_required": "Add at least one existing scene or named preset to use a scene button action.",
+      "scenes_required": "Add at least one named preset to use a scene button action.",
       "invalid_color": "Choose a valid RGB color for each named preset.",
       "duplicate_preset_names": "Each generated preset needs a unique name."
     }

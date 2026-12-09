@@ -21,7 +21,6 @@ from .const import (
     CONF_BUTTON_ACTIONS,
     CONF_GENERATED_SCENES,
     CONF_REMOTE_DEVICE_ID,
-    CONF_SCENES,
     CONF_TARGET_LIGHTS,
     DEFAULT_BRIGHTNESS_STEP_PCT,
     DOMAIN,
@@ -49,7 +48,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     scene_switcher = SceneSwitcher(
         hass,
-        entry.options.get(CONF_SCENES, []),
         entry.options.get(CONF_GENERATED_SCENES, []),
         targets,
     )
