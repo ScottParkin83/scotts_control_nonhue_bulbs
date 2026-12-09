@@ -7,6 +7,7 @@ CONF_REMOTE_DEVICE_ID = "remote_device_id"
 CONF_TARGET_LIGHTS = "target_lights"
 CONF_BRIGHTNESS_STEP_PCT = "brightness_step_pct"
 CONF_BUTTON_ACTIONS = "button_actions"
+CONF_HOLD_BUTTON_ACTIONS = "hold_button_actions"
 CONF_GENERATED_SCENES = "generated_scenes"
 
 DEFAULT_BRIGHTNESS_STEP_PCT = 10
@@ -31,7 +32,7 @@ ACTION_OPTIONS = [
     {"value": ACTION_DISABLED, "label": "Disabled"},
     {"value": ACTION_TURN_ON, "label": "Turn on"},
     {"value": ACTION_TURN_OFF, "label": "Turn off"},
-    {"value": ACTION_TOGGLE, "label": "Toggle"},
+    {"value": ACTION_TOGGLE, "label": "Toggle lights"},
     {"value": ACTION_BRIGHTNESS_UP, "label": "Brightness up"},
     {"value": ACTION_BRIGHTNESS_DOWN, "label": "Brightness down"},
     {"value": ACTION_NEXT_SCENE, "label": "Next scene"},

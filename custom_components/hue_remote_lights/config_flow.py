@@ -17,6 +17,7 @@ from .const import (
     CONF_BRIGHTNESS_STEP_PCT,
     CONF_BUTTON_ACTIONS,
     CONF_GENERATED_SCENES,
+    CONF_HOLD_BUTTON_ACTIONS,
     CONF_REMOTE_DEVICE_ID,
     CONF_TARGET_LIGHTS,
     DEFAULT_BRIGHTNESS_STEP_PCT,
@@ -143,9 +144,16 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                 str(button): updated_options.pop(f"button_{button}_action")
                 for button in range(1, 5)
             }
+            updated_options[CONF_HOLD_BUTTON_ACTIONS] = {
+                str(button): updated_options.pop(f"button_{button}_hold_action")
+                for button in range(1, 5)
+            }
             if not generated_scenes and any(
                 action in (ACTION_NEXT_SCENE, ACTION_PREVIOUS_SCENE)
-                for action in updated_options[CONF_BUTTON_ACTIONS].values()
+                for action in (
+                    *updated_options[CONF_BUTTON_ACTIONS].values(),
+                    *updated_options[CONF_HOLD_BUTTON_ACTIONS].values(),
+                )
             ):
                 return self.async_show_form(
                     step_id="init",
@@ -165,6 +173,7 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
             CONF_BUTTON_ACTIONS,
             default_button_actions(device.model if device else None),
         )
+        hold_defaults = options.get(CONF_HOLD_BUTTON_ACTIONS, {})
         generated_scenes = options.get(CONF_GENERATED_SCENES, [])
 
         def form_default(key: str, stored_default: Any) -> Any:
@@ -236,6 +245,19 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                     default=form_default(
                         key, defaults.get(str(button), "disabled")
                     )
+                )
+            ] = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=ACTION_OPTIONS, mode="dropdown"
+                )
+            )
+            hold_key = f"button_{button}_hold_action"
+            schema[
+                vol.Required(
+                    hold_key,
+                    default=form_default(
+                        hold_key, hold_defaults.get(str(button), "disabled")
+                    ),
                 )
             ] = selector.SelectSelector(
                 selector.SelectSelectorConfig(

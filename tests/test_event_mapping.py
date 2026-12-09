@@ -71,6 +71,66 @@ class EventMappingTests(unittest.TestCase):
             )
         )
 
+    def test_configured_hold_action_runs_on_long_press_and_repeats(self) -> None:
+        """Hold actions run on long press and repeat only for brightness."""
+        press_actions = {"1": "toggle"}
+        hold_actions = {"1": "brightness_down"}
+        self.assertEqual(
+            event_mapping.get_event_action(
+                {"type": "initial_press", "subtype": 1},
+                "Hue Dimmer Switch",
+                press_actions,
+                hold_actions,
+            ),
+            ("toggle", 1),
+        )
+        self.assertEqual(
+            event_mapping.get_event_action(
+                {"type": "long_press", "subtype": 1},
+                "Hue Dimmer Switch",
+                press_actions,
+                hold_actions,
+            ),
+            ("brightness_down", 1),
+        )
+        self.assertEqual(
+            event_mapping.get_event_action(
+                {"type": "repeat", "subtype": 1},
+                "Hue Dimmer Switch",
+                press_actions,
+                hold_actions,
+            ),
+            ("brightness_down", 1),
+        )
+        self.assertIsNone(
+            event_mapping.get_event_action(
+                {"type": "long_release", "subtype": 1},
+                "Hue Dimmer Switch",
+                press_actions,
+                hold_actions,
+            )
+        )
+
+    def test_legacy_long_release_uses_configured_hold_action(self) -> None:
+        """Older Hue bridges report hold behavior as a long-release event code."""
+        self.assertEqual(
+            event_mapping.get_event_action(
+                {"event": 1003},
+                "Hue Dimmer Switch",
+                {"1": "turn_on"},
+                {"1": "turn_off"},
+            ),
+            ("turn_off", 1),
+        )
+        self.assertIsNone(
+            event_mapping.get_event_action(
+                {"event": 1003},
+                "Hue Dimmer Switch",
+                {"1": "turn_on"},
+                {"1": "disabled"},
+            )
+        )
+
     def test_v1_dimmer_and_two_button_switch_events(self) -> None:
         """Legacy bridge event codes retain the same control mapping."""
         self.assertEqual(

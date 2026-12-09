@@ -40,7 +40,11 @@
           "button_1_action": "Button 1 action",
           "button_2_action": "Button 2 action",
           "button_3_action": "Button 3 action",
-          "button_4_action": "Button 4 action"
+          "button_4_action": "Button 4 action",
+          "button_1_hold_action": "Button 1 hold action",
+          "button_2_hold_action": "Button 2 hold action",
+          "button_3_hold_action": "Button 3 hold action",
+          "button_4_hold_action": "Button 4 hold action"
         }
       }
     },

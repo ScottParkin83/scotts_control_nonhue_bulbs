@@ -20,6 +20,7 @@ from .const import (
     CONF_BRIGHTNESS_STEP_PCT,
     CONF_BUTTON_ACTIONS,
     CONF_GENERATED_SCENES,
+    CONF_HOLD_BUTTON_ACTIONS,
     CONF_REMOTE_DEVICE_ID,
     CONF_TARGET_LIGHTS,
     DEFAULT_BRIGHTNESS_STEP_PCT,
@@ -46,6 +47,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     button_actions = entry.options.get(
         CONF_BUTTON_ACTIONS, default_button_actions(device.model)
     )
+    hold_button_actions = entry.options.get(CONF_HOLD_BUTTON_ACTIONS, {})
     scene_switcher = SceneSwitcher(
         hass,
         entry.options.get(CONF_GENERATED_SCENES, []),
@@ -61,7 +63,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if event_data.get("device_id") != remote_device_id:
             return
 
-        mapped_action = get_event_action(event_data, device.model, button_actions)
+        mapped_action = get_event_action(
+            event_data, device.model, button_actions, hold_button_actions
+        )
         if mapped_action is None:
             return
         action, step_multiplier = mapped_action
