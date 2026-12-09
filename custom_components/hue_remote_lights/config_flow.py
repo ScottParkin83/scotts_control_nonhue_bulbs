@@ -235,7 +235,7 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                         generated.get("rgb_color", [255, 255, 255]),
                     ),
                 )
-            ] = selector.ColorSelector()
+            ] = selector.ColorRGBSelector()
             schema[
                 vol.Required(
                     f"generated_scene_{scene_number}_brightness",
