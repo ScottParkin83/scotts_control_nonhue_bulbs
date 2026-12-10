@@ -343,6 +343,56 @@ class EventMappingTests(unittest.TestCase):
         )
         self.assertEqual(scenes.current_option, option)
 
+    def test_generated_preset_applies_white_temperature_and_brightness(self) -> None:
+        """White presets use kelvin instead of an RGB color."""
+
+        class FakeServices:
+            def __init__(self) -> None:
+                self.calls: list[tuple[str, str, dict[str, Any]]] = []
+
+            async def async_call(
+                self,
+                domain: str,
+                service: str,
+                data: dict[str, Any],
+                blocking: bool,
+            ) -> None:
+                self.calls.append((domain, service, data))
+
+        class FakeHass:
+            def __init__(self) -> None:
+                self.services = FakeServices()
+                self.states = types.SimpleNamespace(get=lambda _entity_id: None)
+
+        hass = FakeHass()
+        scenes = scene_switcher_module.SceneSwitcher(
+            hass,
+            [
+                {
+                    "name": "Warm white",
+                    "color_mode": const.PRESET_COLOR_MODE_WHITE,
+                    "color_temp_kelvin": 2700.0,
+                    "brightness": 65,
+                }
+            ],
+            ["light.kitchen"],
+        )
+        asyncio.run(scenes.async_select("Warm white"))
+        self.assertEqual(
+            hass.services.calls,
+            [
+                (
+                    "light",
+                    "turn_on",
+                    {
+                        "entity_id": ["light.kitchen"],
+                        "brightness_pct": 65,
+                        "color_temp_kelvin": 2700.0,
+                    },
+                )
+            ],
+        )
+
     def test_empty_scene_list_does_not_call_scene_service(self) -> None:
         """Scene button actions safely do nothing until scenes are configured."""
 

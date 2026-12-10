@@ -5,6 +5,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from .const import (
+    MAX_COLOR_TEMP_KELVIN,
+    MIN_COLOR_TEMP_KELVIN,
+    PRESET_COLOR_MODE_COLOR,
+    PRESET_COLOR_MODE_WHITE,
+)
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -41,17 +48,35 @@ class SceneSwitcher:
     async def async_select(self, option: str) -> None:
         """Apply a configured preset to the target lights."""
         scene = self._generated_options[option]
-        rgb_color = parse_rgb_color(scene["rgb_color"])
-        if rgb_color is None:
-            raise ValueError(f"Invalid color configured for {option}")
+        service_data: dict[str, Any] = {
+            "entity_id": self.target_lights,
+            "brightness_pct": scene["brightness"],
+        }
+        color_mode = scene.get("color_mode", PRESET_COLOR_MODE_COLOR)
+        if color_mode == PRESET_COLOR_MODE_COLOR:
+            rgb_color = parse_rgb_color(scene["rgb_color"])
+            if rgb_color is None:
+                raise ValueError(f"Invalid color configured for {option}")
+            service_data["rgb_color"] = rgb_color
+        elif color_mode == PRESET_COLOR_MODE_WHITE:
+            color_temp_kelvin = scene["color_temp_kelvin"]
+            if (
+                not isinstance(color_temp_kelvin, (int, float))
+                or isinstance(color_temp_kelvin, bool)
+                or not MIN_COLOR_TEMP_KELVIN
+                <= color_temp_kelvin
+                <= MAX_COLOR_TEMP_KELVIN
+            ):
+                raise ValueError(
+                    f"Invalid white temperature configured for {option}"
+                )
+            service_data["color_temp_kelvin"] = color_temp_kelvin
+        else:
+            raise ValueError(f"Invalid color mode configured for {option}")
         await self.hass.services.async_call(
             "light",
             "turn_on",
-            {
-                "entity_id": self.target_lights,
-                "brightness_pct": scene["brightness"],
-                "rgb_color": rgb_color,
-            },
+            service_data,
             blocking=True,
         )
         self.current_option = option

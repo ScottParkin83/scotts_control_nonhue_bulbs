@@ -26,9 +26,11 @@ The four button controls default to:
 Hue Smart Buttons and Hue Wall Switch Modules default to toggle behavior for
 their available controls. Use the integration's **Configure** option to change
 the target lights, brightness step, or create up to five named
-color-and-brightness presets. Leave a preset name blank to skip it. Presets
-apply the selected color and brightness to the target lights; color is supported
-by color-capable bulbs. Configure each button's press and hold actions
+color-or-white-temperature and brightness presets. Choose a color or white
+temperature for each preset, and leave a preset name blank to skip it. Presets
+apply the selected color temperature or color and brightness to the target
+lights; color is supported by color-capable bulbs. Configure each button's
+press and hold actions
 independently; a hold action runs on long press, and brightness hold actions
 continue while the button is repeated. Toggle lights is available as either
 action. Unused controls can be disabled. When presets are configured, the
