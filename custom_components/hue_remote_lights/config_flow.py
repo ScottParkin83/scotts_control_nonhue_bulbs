@@ -22,8 +22,14 @@ from .const import (
     CONF_TARGET_LIGHTS,
     DEFAULT_BRIGHTNESS_STEP_PCT,
     DEFAULT_BUTTON_ACTIONS,
+    DEFAULT_COLOR_TEMP_KELVIN,
     DOMAIN,
+    MAX_COLOR_TEMP_KELVIN,
     MAX_GENERATED_SCENES,
+    MIN_COLOR_TEMP_KELVIN,
+    PRESET_COLOR_MODE_COLOR,
+    PRESET_COLOR_MODE_OPTIONS,
+    PRESET_COLOR_MODE_WHITE,
 )
 from .event_mapping import default_button_actions
 from .scene_switcher import parse_rgb_color
@@ -112,6 +118,12 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                 color = updated_options.pop(
                     f"generated_scene_{scene_number}_color"
                 )
+                color_mode = updated_options.pop(
+                    f"generated_scene_{scene_number}_color_mode"
+                )
+                color_temp_kelvin = updated_options.pop(
+                    f"generated_scene_{scene_number}_color_temp_kelvin"
+                )
                 brightness = updated_options.pop(
                     f"generated_scene_{scene_number}_brightness"
                 )
@@ -125,20 +137,29 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                         errors={"base": "duplicate_preset_names"},
                     )
                 preset_names.add(normalized_name)
-                rgb_color = parse_rgb_color(color)
-                if rgb_color is None:
+                scene = {
+                    "name": name,
+                    "color_mode": color_mode,
+                    "brightness": brightness,
+                }
+                if color_mode == PRESET_COLOR_MODE_COLOR:
+                    rgb_color = parse_rgb_color(color)
+                    if rgb_color is None:
+                        return self.async_show_form(
+                            step_id="init",
+                            data_schema=self._get_schema(user_input),
+                            errors={"base": "invalid_color"},
+                        )
+                    scene["rgb_color"] = rgb_color
+                elif color_mode == PRESET_COLOR_MODE_WHITE:
+                    scene["color_temp_kelvin"] = color_temp_kelvin
+                else:
                     return self.async_show_form(
                         step_id="init",
                         data_schema=self._get_schema(user_input),
-                        errors={"base": "invalid_color"},
+                        errors={"base": "invalid_color_mode"},
                     )
-                generated_scenes.append(
-                    {
-                        "name": name,
-                        "rgb_color": rgb_color,
-                        "brightness": brightness,
-                    }
-                )
+                generated_scenes.append(scene)
             updated_options[CONF_GENERATED_SCENES] = generated_scenes
             updated_options[CONF_BUTTON_ACTIONS] = {
                 str(button): updated_options.pop(f"button_{button}_action")
@@ -219,6 +240,19 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
             ] = selector.TextSelector()
             schema[
                 vol.Required(
+                    f"generated_scene_{scene_number}_color_mode",
+                    default=form_default(
+                        f"generated_scene_{scene_number}_color_mode",
+                        generated.get("color_mode", PRESET_COLOR_MODE_COLOR),
+                    ),
+                )
+            ] = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=PRESET_COLOR_MODE_OPTIONS, mode="dropdown"
+                )
+            )
+            schema[
+                vol.Required(
                     f"generated_scene_{scene_number}_color",
                     default=form_default(
                         f"generated_scene_{scene_number}_color",
@@ -226,6 +260,23 @@ class HueRemoteLightsOptionsFlow(config_entries.OptionsFlow):
                     ),
                 )
             ] = selector.ColorRGBSelector()
+            schema[
+                vol.Required(
+                    f"generated_scene_{scene_number}_color_temp_kelvin",
+                    default=form_default(
+                        f"generated_scene_{scene_number}_color_temp_kelvin",
+                        generated.get(
+                            "color_temp_kelvin", DEFAULT_COLOR_TEMP_KELVIN
+                        ),
+                    ),
+                )
+            ] = selector.ColorTempSelector(
+                selector.ColorTempSelectorConfig(
+                    min=MIN_COLOR_TEMP_KELVIN,
+                    max=MAX_COLOR_TEMP_KELVIN,
+                    unit="kelvin",
+                )
+            )
             schema[
                 vol.Required(
                     f"generated_scene_{scene_number}_brightness",
